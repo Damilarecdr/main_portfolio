@@ -1,0 +1,130 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Opeyemi Adebayo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="shortcut icon" href="{{nav.logo.url}}" type="image/x-icon">
+
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; font-family: 'Inter', sans-serif; }
+    body { line-height:1.6; color:#333; background:#fff; overflow-x:hidden; scroll-behavior:smooth; }
+    a { text-decoration:none; color: inherit; }
+    img { max-width:100%; display:block; }
+
+    :root {
+      --green: #0a6c56;
+      --light-green: #b2f5ea;
+      --hover-green: #9ae6b4;
+    }
+
+
+
+  </style>
+
+</head>
+<body >
+  
+  {% include 'navbar.html' %}
+  
+  {% block content %}{% endblock %}
+  
+  {% include 'footer.html' %}
+  
+ <script>
+  // ===== Mobile menu toggle =====
+  const menuBtn = document.getElementById("menu");
+  const mobileMenu = document.getElementById("mobileMenu");
+
+  menuBtn.addEventListener("click", () => {
+    mobileMenu.classList.toggle("show");
+  });
+
+  document.querySelectorAll(".mobile-menu a").forEach(link => {
+    link.addEventListener("click", () => mobileMenu.classList.remove("show"));
+  });
+
+  // ===== Slider functionality (arrows + auto-slide) =====
+  function initSlider(sliderId, prevId = null, nextId = null, auto = true, interval = 5000) {
+    const slider = document.getElementById(sliderId);
+    if (!slider) return;
+    const slides = slider.children;
+    let currentIndex = 0;
+
+    // Determine visible slides
+    function getVisibleSlides() {
+      return window.innerWidth >= 768 ? 3 : 1;
+    }
+
+    // Slide width based on container
+    function getSlideWidth() {
+      return slider.offsetWidth / getVisibleSlides();
+    }
+
+    function goToSlide(index) {
+      const slideWidth = getSlideWidth();
+      slider.scrollTo({ left: slideWidth * index, behavior: "smooth" });
+    }
+
+    function nextSlide() {
+      const visible = getVisibleSlides();
+      currentIndex++;
+      if (currentIndex > slides.length - visible) currentIndex = 0;
+      goToSlide(currentIndex);
+    }
+
+    function prevSlide() {
+      const visible = getVisibleSlides();
+      currentIndex--;
+      if (currentIndex < 0) currentIndex = slides.length - visible;
+      goToSlide(currentIndex);
+    }
+
+    // Arrow buttons
+    if (prevId && nextId) {
+      const prevBtn = document.getElementById(prevId);
+      const nextBtn = document.getElementById(nextId);
+      prevBtn?.addEventListener("click", prevSlide);
+      nextBtn?.addEventListener("click", nextSlide);
+    }
+
+    // Auto-slide
+    if (auto) setInterval(nextSlide, interval);
+
+    // Update on resize
+    window.addEventListener("resize", () => goToSlide(currentIndex));
+  }
+
+  // Initialize sliders 5c
+ initSlider("testimonialSlider", "prev", "next", true, 240000); // 4 minutes
+initSlider("tutorSlider", null, null, true, 240000); // 4 minutes
+
+
+  // ===== Section reveal on scroll =====
+  const sections = document.querySelectorAll("section");
+  function reveal() {
+    sections.forEach(s => {
+      if (s.getBoundingClientRect().top < window.innerHeight - 100) {
+        s.classList.add("visible");
+      }
+    });
+  }
+  window.addEventListener("scroll", reveal);
+  reveal();
+
+  // ===== Smooth scroll for nav links =====
+  document.querySelectorAll("nav a, .mobile-menu a").forEach(link => {
+    link.addEventListener("click", e => {
+      const target = document.querySelector(link.getAttribute("href"));
+      if (target) {
+        e.preventDefault();
+        target.scrollIntoView({ behavior: "smooth" });
+      }
+    });
+  });
+</script>
+
+</body>
+</html>

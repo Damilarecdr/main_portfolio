@@ -1,0 +1,259 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ project.name }} - Portfolio{% endblock %}
+
+{% block content %}
+{% load static %}
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+  body {
+    background-color: #1a1a1a;
+    color: white;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .blog-container {
+    max-width: 900px;
+    margin: 2rem auto;
+    padding: 1rem;
+  }
+
+  .blog-title {
+    font-size: 2.5rem;
+    font-weight: 900;
+    margin-bottom: 1rem;
+    text-align: center;
+    color: #7c3aed;
+  }
+
+  .main-image {
+    width: 80%;
+    max-width: 600px;
+    display: block;
+    margin: 0 auto 2rem auto;
+    border-radius: 1rem;
+    object-fit: cover;
+    transition: transform 0.3s;
+    cursor: pointer;
+  }
+
+  .main-image:hover {
+    transform: scale(1.02);
+  }
+
+  .blog-description {
+    font-size: 1.1rem;
+    line-height: 1.8;
+    margin-bottom: 2rem;
+    text-align: justify;
+  }
+
+  a.button-link {
+    display: inline-block;
+    margin: 0.5rem 1rem 2rem 0;
+    padding: 0.75rem 1.5rem;
+    background-color: #7c3aed;
+    color: white;
+    font-weight: bold;
+    border-radius: 0.5rem;
+    text-decoration: none;
+    transition: background-color 0.3s;
+  }
+
+  a.button-link:hover {
+    background-color: #6d28d9;
+  }
+
+  /* Horizontal image row */
+  .photo-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 2rem;
+    justify-content: center;
+  }
+
+  .photo-row img {
+    width: 250px;
+    height: 150px;
+    object-fit: cover;
+    border-radius: 0.75rem;
+    transition: transform 0.3s;
+    cursor: pointer;
+  }
+
+  .photo-row img:hover {
+    transform: scale(1.05);
+  }
+
+  .caption {
+    text-align: center;
+    font-size: 0.9rem;
+    margin-top: 0.25rem;
+    color: #cccccc;
+  }
+
+  /* Lightbox styles */
+  .lightbox {
+    display: none;
+    position: fixed;
+    z-index: 50;
+    padding: 1rem;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background-color: rgba(0,0,0,0.95);
+    justify-content: center;
+    align-items: center;
+  }
+
+  .lightbox img {
+    max-width: 90%;
+    max-height: 90%;
+    border-radius: 1rem;
+  }
+
+  .lightbox:target {
+    display: flex;
+  }
+
+  .close-lightbox {
+    position: absolute;
+    top: 2rem;
+    right: 2rem;
+    font-size: 2rem;
+    color: white;
+    text-decoration: none;
+    font-weight: bold;
+  }
+</style>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://cdn.tailwindcss.com" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/aos@2.3.1/dist/aos.css" />
+<script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/tailwindcss@3.4.3/dist/tailwind.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;900&display=swap" rel="stylesheet">
+<link rel="preload" href="_{% static 'media/84455f2b5a591033-s.p.woff2' %}" as="font" crossorigin="" type="font/woff2">
+
+<script>AOS.init();</script>
+<div class="blog-container">
+
+  <!-- Project Title -->
+  <h1 class="blog-title" style="text-align: left;">{{ project.name }}</h1>
+
+  <!-- Main Project Image (clickable) -->
+  <a href="#lightbox-main">
+    <img src="{{ project.photo.url }}" alt="{{ project.name }}" class="main-image">
+  </a>
+
+  <!-- Lightbox for Main Image -->
+  <div id="lightbox-main" class="lightbox">
+    <a href="#" class="close-lightbox">&times;</a>
+    <img src="{{ project.photo.url }}" alt="{{ project.name }}">
+  </div>
+
+  <!-- Project Description -->
+  <div class="blog-description">
+    {{ project.description }}
+  </div>
+
+
+
+<!-- Horizontal Project Photos Carousel -->
+{% if project.photos.all %}
+<div class="photo-row relative overflow-hidden">
+  <div id="carousel" class="flex transition-transform duration-300">
+    {% for image in project.photos.all %}
+      <div class="min-w-full sm:min-w-[250px] flex-shrink-0 px-1">
+        <a href="#lightbox-{{ forloop.counter }}">
+          <img src="{{ image.image.url }}" alt="{{ image.caption|default:project.name }}" class="rounded-lg cursor-pointer">
+        </a>
+        {% if image.caption %}
+          <div class="caption">{{ image.caption }}</div>
+        {% endif %}
+      </div>
+
+      <!-- Lightbox for horizontal images -->
+      <div id="lightbox-{{ forloop.counter }}" class="lightbox">
+        <a href="#" class="close-lightbox">&times;</a>
+        <img src="{{ image.image.url }}" alt="{{ image.caption|default:project.name }}">
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Carousel Controls -->
+  <button id="prev" class="absolute left-0 top-1/2 transform -translate-y-1/2 text-white bg-gray-800/50 p-2 rounded-full hover:bg-gray-800">‹</button>
+  <button id="next" class="absolute right-0 top-1/2 transform -translate-y-1/2 text-white bg-gray-800/50 p-2 rounded-full hover:bg-gray-800">›</button>
+</div>
+
+<script>
+const carousel = document.getElementById('carousel');
+const prev = document.getElementById('prev');
+const next = document.getElementById('next');
+let index = 0;
+
+function updateCarousel() {
+  const slideWidth = carousel.children[0].getBoundingClientRect().width;
+  carousel.style.transform = `translateX(${-index * slideWidth}px)`;
+}
+
+// Arrow controls
+next.addEventListener('click', () => {
+  if (index < carousel.children.length - 1) index++;
+  else index = 0; // loop
+  updateCarousel();
+});
+
+prev.addEventListener('click', () => {
+  if (index > 0) index--;
+  else index = carousel.children.length - 1; // loop
+  updateCarousel();
+});
+
+// Swipe support
+let startX = 0;
+let endX = 0;
+
+carousel.addEventListener('touchstart', e => {
+  startX = e.touches[0].clientX;
+});
+
+carousel.addEventListener('touchmove', e => {
+  endX = e.touches[0].clientX;
+});
+
+carousel.addEventListener('touchend', e => {
+  const diff = startX - endX;
+  if (Math.abs(diff) > 50) { // swipe threshold
+    if (diff > 0) { // swipe left
+      if (index < carousel.children.length - 1) index++;
+      else index = 0;
+    } else { // swipe right
+      if (index > 0) index--;
+      else index = carousel.children.length - 1;
+    }
+    updateCarousel();
+  }
+});
+
+// Update on resize
+window.addEventListener('resize', updateCarousel);
+</script>
+{% endif %}
+
+
+    <!-- Project Links -->
+  {% if project.url %}
+    <a href="{{ project.url }}" target="_blank" class="button-link">View Live Project</a>
+  {% endif %}
+  {% if project.url_2 %}
+    <a href="{{ project.url_2 }}" target="_blank" class="button-link">View on GitHub</a>
+  {% endif %}
+</div>
+
+
+{% endblock %}

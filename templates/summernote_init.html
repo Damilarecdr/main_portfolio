@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en" x-data="app()" :class="{ 'dark': darkMode }">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Brilliant Mind Academy | Student Dashboard</title>
+
+  <!-- Tailwind (dark mode via class) -->
+  <script>window.tailwind = { config: { darkMode: 'class' } }</script>
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Icons & AlpineJS -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+
+  <!-- AOS (optional visual nicety) -->
+  <link rel="stylesheet" href="https://unpkg.com/aos@2.3.1/dist/aos.css"/>
+  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      if (window.AOS) AOS.init({ duration: 800, easing: "ease-in-out", once: true });
+    });
+  </script>
+
+  <!-- Chart.js (for dashboard chart) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    .disabled-btn { background-color: #9ca3af; color: #e5e7eb; cursor: not-allowed; }
+    .tag { @apply inline-block text-xs px-2 py-0.5 rounded bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300; }
+  </style>
+</head>
+
+<body class="bg-gradient-to-br from-gray-100 via-gray-200 to-gray-300 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 font-sans text-gray-800 dark:text-gray-200 flex flex-col min-h-screen">
+
+  <!-- Sidebar overlay (mobile) -->
+  <div class="fixed inset-0 bg-black bg-opacity-50 z-20 md:hidden"
+       x-show="sidebarOpen" @click="sidebarOpen=false" x-transition.opacity></div>
+
+  <!-- Sidebar -->
+  <aside class="fixed z-30 inset-y-0 left-0 w-64 bg-gradient-to-b from-green-600 to-green-800 text-white shadow-2xl transform -translate-x-full md:translate-x-0 transition-transform duration-300"
+         :class="{'translate-x-0': sidebarOpen}" x-transition>
+    <div class="p-6 text-center border-b border-green-700">
+      <img src="profile.png" alt="Profile" class="w-20 h-20 rounded-full mx-auto border-4 border-white shadow-lg hover:scale-105 transition" />
+      <h2 class="mt-4 text-lg font-bold">John Doe</h2>
+      <p class="text-sm opacity-80">Student</p>
+    </div>
+
+    <nav class="mt-6 space-y-2">
+      <template x-for="item in nav">
+        <a href="#"
+           @click.prevent="showSection=item.name; sidebarOpen=false"
+           :class="showSection===item.name 
+             ? 'block py-3 px-6 rounded-lg bg-white text-green-700 font-semibold shadow-md'
+             : 'block py-3 px-6 rounded-lg hover:bg-white hover:text-green-700 transition font-medium'">
+          <span x-text="item.label"></span>
+        </a>
+      </template>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <div class="flex-1 flex flex-col md:ml-64">
+
+    <!-- Top bar -->
+    <header class="bg-gradient-to-r from-green-500 to-green-700 text-white shadow-lg p-4 md:p-6 flex flex-col md:flex-row items-center justify-between sticky top-0 z-10">
+      <div class="flex items-center w-full md:w-auto justify-between">
+        <button class="md:hidden text-white text-2xl mr-2" @click="sidebarOpen=true"><i class="fas fa-bars"></i></button>
+        <h1 class="text-xl md:text-2xl font-extrabold" x-text="titleFor(showSection)"></h1>
+      </div>
+
+      <div class="w-full md:w-1/2 mt-2 md:mt-0">
+        <input type="text" placeholder="🔍 Search courses, assignments..."
+               class="w-full p-2 rounded-xl border border-green-300 bg-white/20 text-white placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-white transition"/>
+      </div>
+
+      <div class="flex items-center space-x-4 mt-2 md:mt-0">
+        <button @click="darkMode=!darkMode" class="text-xl transition hover:scale-110">
+          <i :class="darkMode ? 'fas fa-sun text-yellow-300' : 'fas fa-moon text-white'"></i>
+        </button>
+        <button class="relative hover:scale-110 transition">
+          <i class="fas fa-bell text-white text-2xl"></i>
+          <span class="absolute top-0 right-0 inline-block w-2 h-2 bg-red-500 rounded-full animate-ping"></span>
+        </button>
+        <img src="profile.png" alt="Profile" class="w-10 h-10 rounded-full border-2 border-white shadow-md hover:scale-110 transition">
+      </div>
+    </header>
+
+    <!-- Sections -->
+    <main class="flex-1 p-6 space-y-10">
+
+      <!-- Dashboard -->
+      <section x-show="showSection==='dashboard'" x-transition>
+        <h2 class="text-3xl font-extrabold mb-6 text-gray-900 dark:text-white" data-aos="fade-up">👋 Welcome back, John!</h2>
+
+        <div class="grid md:grid-cols-2 gap-6">
+          <!-- Progress -->
+          <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6" data-aos="fade-right">
+            <h3 class="text-xl font-bold mb-4">📈 Course Progress</h3>
+            <template x-for="p in courseProgress">
+              <div class="mb-4">
+                <div class="flex justify-between mb-1">
+                  <p x-text="p.name"></p>
+                  <span class="tag" x-text="p.value + '%'"></span>
+                </div>
+                <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3">
+                  <div class="bg-green-600 h-3 rounded-full" :style="`width:${p.value}%;`"></div>
+                </div>
+              </div>
+            </template>
+          </div>
+
+          <!-- Chart -->
+          <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6" data-aos="fade-left">
+            <h3 class="text-xl font-bold mb-4">📊 Performance Overview</h3>
+            <canvas id="performanceChart" class="w-full h-64"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Courses -->
+      <section x-show="showSection==='courses'" x-transition>
+        <h2 class="text-3xl font-extrabold mb-6 text-gray-900 dark:text-white">📚 My Courses</h2>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <template x-for="courseCard in courseCards" :key="courseCard.name">
+            <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg hover:shadow-2xl transition transform hover:scale-105 overflow-hidden">
+              <div class="p-4 space-y-3">
+                <h3 class="text-xl font-bold text-green-600 dark:text-green-400" x-text="courseCard.name"></h3>
+                <p class="text-gray-600 dark:text-gray-300 text-sm" x-text="courseCard.desc"></p>
+                <div>
+                  <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                    <div class="bg-green-600 h-2 rounded-full" :style="`width:${courseCard.progress}%;`"></div>
+                  </div>
+                  <p class="text-xs mt-1 text-gray-500 dark:text-gray-400" x-text="courseCard.progress + '% completed'"></p>
+                </div>
+                <button class="w-full py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition"
+                        @click="openCourse(courseCard.name)">Continue</button>
+              </div>
+            </div>
+          </template>
+        </div>
+      </section>
+
+      <!-- Course Content -->
+      <section x-show="showSection==='courseContent'" x-transition>
+        <h2 class="text-3xl font-extrabold mb-6 text-gray-900 dark:text-white">
+          📘 <span x-text="currentCourse + ' - Course Content'"></span>
+        </h2>
+
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 space-y-6">
+          <div>
+            <h3 class="text-xl font-bold text-green-600 mb-3">Lessons</h3>
+            <ul class="space-y-3">
+              <template x-for="(lesson, idx) in lessonsForCurrent()" :key="lesson.id">
+                <li class="p-3 rounded-lg cursor-pointer flex items-center justify-between"
+                    :class="isLessonComplete(lessonKey(lesson)) ? 'bg-green-100 dark:bg-green-800 hover:bg-green-200' : 'bg-gray-100 dark:bg-gray-700 hover:bg-green-100'"
+                    @click="openLesson(lesson.id)">
+                  <div>
+                    📖 <span x-text="'Lesson ' + (idx+1) + ': ' + lesson.title"></span>
+                    <div class="text-xs opacity-70" x-text="lesson.description"></div>
+                  </div>
+                  <span class="tag" x-text="isLessonComplete(lessonKey(lesson)) ? 'Completed' : 'Not started'"></span>
+                </li>
+              </template>
+            </ul>
+          </div>
+
+          <div class="pt-2">
+            <button class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition"
+                    @click="showSection='courses'">⬅ Back to Courses</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Lesson Detail -->
+      <section x-show="showSection==='lessonDetail'" x-transition>
+        <template x-if="currentLessonObj">
+          <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 space-y-6"
+               x-data="lessonState(currentCourse, currentLessonObj)"
+               x-init="init()">
+
+            <h2 class="text-3xl font-extrabold text-gray-900 dark:text-white"
+                x-text="'📖 ' + currentLessonObj.title"></h2>
+
+            <!-- Description -->
+            <p class="text-gray-700 dark:text-gray-300" x-text="currentLessonObj.description"></p>
+
+            <!-- Video -->
+            <div class="aspect-w-16 aspect-h-9">
+              <video :id="videoId" controls class="w-full rounded-lg shadow-md"
+                     @loadedmetadata="onLoadedMetadata($event)"
+                     @timeupdate="onTimeUpdate($event)">
+                <source :src="currentLessonObj.video" type="video/mp4" />
+                Your browser does not support the video tag.
+              </video>
+            </div>
+            <p class="text-sm text-gray-600 dark:text-gray-400">
+              Watch at least <strong>3 minutes or 95%</strong> of the video (whichever is smaller) to unlock the quiz.<br>
+              <span x-show="duration">Required watch time: <span x-text="Math.round(requiredWatch)"></span>s • Watched: <span x-text="Math.round(watched)"></span>s</span>
+            </p>
+
+            <!-- Chapters / Timestamps -->
+            <div>
+              <h3 class="text-xl font-semibold text-green-600 mb-2">⏱ Chapters</h3>
+              <ul class="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-1">
+                <template x-for="mark in currentLessonObj.timestamps">
+                  <li>
+                    <button class="text-blue-600 hover:underline"
+                            @click="seek(mark.time)"
+                            x-text="formatTimestamp(mark.time) + ' – ' + mark.label"></button>
+                  </li>
+                </template>
+              </ul>
+            </div>
+
+            <!-- Quiz -->
+            <div class="mt-2 p-4 rounded-lg"
+                 :class="quizUnlocked ? 'bg-green-50 dark:bg-green-900/30' : 'bg-gray-100 dark:bg-gray-700'">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-bold" :class="quizUnlocked ? 'text-green-700 dark:text-green-300' : 'text-gray-700 dark:text-gray-200'">📝 Lesson Quiz</h3>
+                <span class="tag" x-text="quizUnlocked ? 'Unlocked' : 'Locked'"></span>
+              </div>
+
+              <template x-if="quizUnlocked">
+                <form @submit.prevent="submitQuiz">
+                  <template x-for="(q, qIndex) in currentLessonObj.quiz.questions" :key="qIndex">
+                    <div class="mb-4">
+                      <p class="font-semibold" x-text="(qIndex+1)+'. '+q.text"></p>
+                      <template x-for="(opt, oIndex) in q.options" :key="oIndex">
+                        <label class="block mt-1">
+                          <input type="radio" :name="'q'+qIndex" :value="oIndex" class="mr-2" x-model="answers[qIndex]">
+                          <span x-text="opt"></span>
+                        </label>
+                      </template>
+                    </div>
+                  </template>
+
+                  <button type="submit" class="mt-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition">Submit Quiz</button>
+
+                  <p class="mt-3 text-sm" x-show="attempted">
+                    Score: <strong x-text="score + '%'"></strong>
+                    <span x-show="passed" class="ml-2 tag">Passed</span>
+                    <span x-show="!passed" class="ml-2 tag" style="background:#fee2e2;color:#991b1b">Try again</span>
+                  </p>
+                </form>
+              </template>
+
+              <template x-if="!quizUnlocked">
+                <p class="text-sm">Finish the required watch time to unlock the quiz.</p>
+              </template>
+            </div>
+
+            <!-- Navigation -->
+            <div class="flex justify-between pt-4">
+              <button class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition"
+                      @click="showSection='courseContent'">⬅ Back to Course</button>
+
+              <button class="px-4 py-2 rounded-lg"
+                      :class="canGoNext ? 'bg-green-600 text-white hover:bg-green-700' : 'disabled-btn'"
+                      :disabled="!canGoNext"
+                      @click="goNext()">
+                Next ➡
+              </button>
+            </div>
+
+          </div>
+        </template>
+      </section>
+
+      <!-- Assignments -->
+      <section x-show="showSection==='assignments'" x-transition>
+        <h2 class="text-2xl font-bold mb-4">📝 Assignments</h2>
+        <p>Assignments content here...</p>
+      </section>
+
+      <!-- Tests -->
+      <section x-show="showSection==='tests'" x-transition>
+        <h2 class="text-2xl font-bold mb-4">🧪 Tests / Exams</h2>
+        <p>Tests content here...</p>
+      </section>
+
+      <!-- Results -->
+      <section x-show="showSection==='results'" x-transition>
+        <h2 class="text-2xl font-bold mb-4">📑 Results</h2>
+        <p>Results content here...</p>
+      </section>
+
+      <!-- Messages -->
+      <section x-show="showSection==='messages'" x-transition>
+        <h2 class="text-2xl font-bold mb-4">💬 Messages</h2>
+        <p>Messages content here...</p>
+      </section>
+
+      <!-- Calendar -->
+      <section x-show="showSection==='calendar'" x-transition>
+        <h2 class="text-2xl font-bold mb-4">📅 Calendar</h2>
+        <p>Calendar content here...</p>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-white/70 dark:bg-gray-900/70 backdrop-blur-md shadow mt-auto p-4 text-center text-gray-600 dark:text-gray-400">
+    © 2025 Brilliant Mind Academy. All rights reserved.
+  </footer>
+
+  <!-- App & helpers -->
+  <script>
+    function app() {
+      return {
+        // ----- UI state -----
+        darkMode: false,
+        sidebarOpen: false,
+        showSection: 'dashboard',
+        currentCourse: null,
+        currentLesson: null,
+
+        // ----- Navigation items -----
+        nav: [
+          { name: 'dashboard', label: '📊 Dashboard' },
+          { name: 'courses',   label: '📚 Courses'   },
+          { name: 'assignments', label: '📝 Assignments' },
+          { name: 'tests', label: '🧪 Tests / Exams' },
+          { name: 'results', label: '📑 Results' },
+          { name: 'messages', label: '💬 Messages' },
+          { name: 'calendar', label: '📅 Calendar' },
+        ],
+
+        // ----- Course content config (per course → per lesson) -----
+        courses: {
+          Mathematics: [
+            {
+              id: 'lesson1',
+              title: 'Algebra Basics',
+              description: 'Variables, expressions, linear equations, and solving basics.',
+              video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+              timestamps: [
+                { time: 0,   label: 'Introduction' },
+                { time: 60,  label: 'Variables & Expressions' },
+                { time: 120, label: 'Linear Equations' },
+                { time: 180, label: 'Worked Examples' }
+              ],
+              quiz: {
+                passMark: 70,
+                questions: [
+                  { text: 'What is a variable?', options: ['A fixed number','A symbol that represents a value','An operation'], correctIndex: 1 },
+                  { text: 'Solve 2x = 10. x = ?', options: ['2', '5', '10'], correctIndex: 1 },
+                  { text: '3x - 6 = 0 → x = ?', options: ['-2', '2', '6'], correctIndex: 1 },
+                ]
+              }
+            },
+            {
+              id: 'lesson2',
+              title: 'Calculus Introduction',
+              description: 'Limits, derivatives, and rate of change.',
+              video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
+              timestamps: [
+                { time: 0, label: 'What is a Limit?' },
+                { time: 75, label: 'Derivative Concept' },
+                { time: 150, label: 'Slope as Rate of Change' }
+              ],
+              quiz: {
+                passMark: 70,
+                questions: [
+                  { text: 'The derivative represents…', options: ['Area', 'Rate of change', 'Volume'], correctIndex: 1 },
+                  { text: 'lim f(x) as x→a is the value f(x)…', options: ['at x=a always', 'approaches near x=a', 'for all x'], correctIndex: 1 },
+                  { text: 'd/dx (x²) = ?', options: ['x', '2x', 'x/2'], correctIndex: 1 },
+                ]
+              }
+            },
+            {
+              id: 'lesson3',
+              title: 'Geometry Essentials',
+              description: 'Angles, triangles, and similarity.',
+              video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+              timestamps: [
+                { time: 0, label: 'Angle Basics' },
+                { time: 60, label: 'Triangles' },
+                { time: 120, label: 'Similarity & Congruence' }
+              ],
+              quiz: {
+                passMark: 70,
+                questions: [
+                  { text: 'Sum of angles in a triangle is', options: ['90°', '180°', '270°'], correctIndex: 1 },
+                  { text: 'Right triangle has one angle of', options: ['45°', '60°', '90°'], correctIndex: 2 },
+                  { text: 'Similar triangles have equal', options: ['Areas', 'Corresponding angles', 'Sides'], correctIndex: 1 },
+                ]
+              }
+            },
+            {
+              id: 'lesson4',
+              title: 'Statistics Foundations',
+              description: 'Mean, median, mode, and variability.',
+              video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4',
+              timestamps: [
+                { time: 0, label: 'Central Tendency' },
+                { time: 80, label: 'Mean vs Median' },
+                { time: 160, label: 'Spread & Variance' }
+              ],
+              quiz: {
+                passMark: 70,
+                questions: [
+                  { text: 'Average is also called', options: ['Mode', 'Mean', 'Median'], correctIndex: 1 },
+                  { text: 'Middle value in ordered data', options: ['Median', 'Mode', 'Range'], correctIndex: 0 },
+                  { text: 'Most frequent value', options: ['Mode', 'Mean', 'Median'], correctIndex: 0 },
+                ]
+              }
+            },
+          ],
+
+          Physics: [
+            {
+              id: 'lesson1',
+              title: 'Projectile Motion',
+              description: 'Decomposing motion, gravity effects, range & time of flight.',
+              video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+              timestamps: [
+                { time: 0, label: 'Intro to Projectiles' },
+                { time: 90, label: 'Horizontal vs Vertical' },
+                { time: 180, label: 'Range & Peak' }
+              ],
+              quiz: {
+                passMark: 70,
+                questions: [
+                  { text: 'Gravity acts in which direction?', options: ['Horizontal','Vertical downward','Random'], correctIndex: 1 },
+                  { text: 'Projectile path is', options: ['Parabolic','Linear','Circular'], correctIndex: 0 },
+                  { text: 'Horizontal velocity (ideal) is', options: ['Constant','Increasing','Zero'], correctIndex: 0 },
+                ]
+              }
+            },
+            {
+              id: 'lesson2',
+              title: 'Newton’s Laws',
+              description: 'Inertia, F=ma, action-reaction pairs.',
+              video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
+              timestamps: [
+                { time: 0, label: '1st Law (Inertia)' },
+                { time: 90, label: '2nd Law (F=ma)' },
+                { time: 180, label: '3rd Law (Pairs)' }
+              ],
+              quiz: {
+                passMark: 70,
+                questions: [
+                  { text: 'F=ma relates force to', options: ['Mass only','Acceleration only','Both mass & acceleration'], correctIndex: 2 },
+                  { text: 'Opposite & equal force pairs are', options: ['Friction','Action-Reaction','Weight'], correctIndex: 1 },
+                  { text: 'Inertia is tendency to', options: ['Change motion','Resist change','Stop always'], correctIndex: 1 },
+                ]
+              }
+            },
+            {
+              id: 'lesson3',
+              title: 'Energy & Work',
+              description: 'Kinetic & potential energy, work-energy theorem.',
+              video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4',
+              timestamps: [
+                { time: 0, label: 'Kinetic Energy' },
+                { time: 70, label: 'Potential Energy' },
+                { time: 150, label: 'Work-Energy Theorem' }
+              ],
+              quiz: {
+                passMark: 70,
+                questions: [
+                  { text: 'KE = 1/2 m v² depends on', options: ['Mass & velocity','Height','Temperature'], correctIndex: 0 },
+                  { text: 'PE near Earth =', options: ['mgh','mv','ma'], correctIndex: 0 },
+                  { text: 'Work changes', options: ['Momentum','Energy','Charge'], correctIndex: 1 },
+                ]
+              }
+            },
+            {
+              id: 'lesson4',
+              title: 'Waves & Optics',
+              description: 'Wavelength, frequency, reflection & refraction.',
+              video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
+              timestamps: [
+                { time: 0, label: 'Wave Basics' },
+                { time: 50, label: 'Light as Wave' },
+                { time: 120, label: 'Reflection & Refraction' }
+              ],
+              quiz: {
+                passMark: 70,
+                questions: [
+                  { text: 'v = fλ means', options: ['Speed equals freq × wavelength','Energy formula','Snell law'], correctIndex: 0 },
+                  { text: 'Bending of light at boundary', options: ['Reflection','Diffraction','Refraction'], correctIndex: 2 },
+                  { text: 'Mirror causes', options: ['Refraction','Reflection','Absorption'], correctIndex: 1 },
+                ]
+              }
+            },
+          ],
+
+          Chemistry: [
+            {
+              id: 'lesson1',
+              title: 'Atomic Structure',
+              description: 'Protons, neutrons, electrons, and isotopes.',
+              video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
+              timestamps: [
+                { time: 0, label: 'Subatomic Particles' },
+                { time: 80, label: 'Electron Shells' },
+                { time: 160, label: 'Isotopes' }
+              ],
+              quiz: {
+                passMark: 70,
+                questions: [
+                  { text: 'Positively charged particle', options: ['Electron','Proton','Neutron'], correctIndex: 1 },
+                  { text: 'Isotopes differ in', options: ['Protons','Neutrons','Electrons'], correctIndex: 1 },
+                  { text: 'Electrons are located in', options: ['Nucleus','Orbitals','Protons'], correctIndex: 1 },
+                ]
+              }
+            },
+            {
+              id: 'lesson2',
+              title: 'Chemical Bonding',
+              description: 'Ionic vs covalent bonds and electronegativity.',
+              video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4',
+              timestamps: [
+                { time: 0, label: 'Ionic Bonds' },
+                { time: 60, label: 'Covalent Bonds' },
+                { time: 140, label: 'Polarity' }
+              ],
+              quiz: {
+                passMark: 70,
+                questions: [
+                  { text: 'Ionic bond is between', options: ['Metal & nonmetal','Two metals','Two nonmetals'], correctIndex: 0 },
+                  { text: 'Covalent bond shares', options: ['Neutrons','Protons','Electrons'], correctIndex: 2 },
+                  { text: 'EN difference causes', options: ['Polarity','Radioactivity','Color'], correctIndex: 0 },
+                ]
+              }
+            },
+            {
+              id: 'lesson3',
+              title: 'Stoichiometry',
+              description: 'Mole concept and balanced equations.',
+              video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+              timestamps: [
+                { time: 0, label: 'Mole & Avogadro' },
+                { time: 70, label: 'Balancing Equations' },
+                { time: 150, label: 'Limiting Reagent' }
+              ],
+              quiz: {
+                passMark: 70,
+                questions: [
+                  { text: '1 mole equals', options: ['6.022×10²³','1000','1 gram'], correctIndex: 0 },
+                  { text: 'Balanced equations conserve', options: ['Mass','Volume','Temperature'], correctIndex: 0 },
+                  { text: 'Limiting reagent limits', options: ['Yield','Color','pH'], correctIndex: 0 },
+                ]
+              }
+            },
+            {
+              id: 'lesson4',
+              title: 'Acids & Bases',
+              description: 'pH scale, strong vs weak acids/bases.',
+              video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+              timestamps: [
+                { time: 0, label: 'pH Basics' },
+                { time: 90, label: 'Strong vs Weak' },
+                { time: 180, label: 'Neutralization' }
+              ],
+              quiz: {
+                passMark: 70,
+                questions: [
+                  { text: 'Neutral pH is', options: ['0','7','14'], correctIndex: 1 },
+                  { text: 'Acids donate', options: ['OH−','H+','e−'], correctIndex: 1 },
+                  { text: 'Base accepts', options: ['H+','OH−','Neutrons'], correctIndex: 0 },
+                ]
+              }
+            },
+          ],
+        },
+
+        // ----- Derived for UI cards -----
+        get courseCards() {
+          // simple demo progress per course based on completed lessons
+          return Object.keys(this.courses).map(name => {
+            const total = this.courses[name].length;
+            const done = this.courses[name].filter(l => this.isLessonComplete(this.lessonKey(l, name))).length;
+            return {
+              name,
+              desc: {
+                Mathematics: 'Learn algebra, calculus, geometry, and statistics.',
+                Physics: 'Explore mechanics, electricity, magnetism, and modern physics.',
+                Chemistry: 'Master atomic structure, bonding, and reactions.',
+              }[name] || 'Course',
+              progress: Math.round((done / total) * 100)
+            };
+          });
+        },
+
+        get courseProgress() {
+          return this.courseCards.map(c => ({ name: c.name, value: c.progress }));
+        },
+
+        // ----- Title helper -----
+        titleFor(section) {
+          const map = {
+            dashboard: 'Dashboard',
+            courses: 'Courses',
+            courseContent: `${this.currentCourse || ''} - Course Content`,
+            lessonDetail: 'Lesson',
+            assignments: 'Assignments',
+            tests: 'Tests / Exams',
+            results: 'Results',
+            messages: 'Messages',
+            calendar: 'Calendar',
+          };
+          return map[section] || 'LMS';
+        },
+
+        // ----- Navigation actions -----
+        openCourse(courseName) {
+          this.currentCourse = courseName;
+          this.showSection = 'courseContent';
+        },
+        lessonsForCurrent() {
+          return this.currentCourse ? this.courses[this.currentCourse] : [];
+        },
+        openLesson(lessonId) {
+          this.currentLesson = lessonId;
+          this.showSection = 'lessonDetail';
+        },
+
+        // ----- Progress keys & storage -----
+        lessonKey(lesson, courseName=null) {
+          const c = courseName || this.currentCourse;
+          const id = typeof lesson === 'string' ? lesson : lesson.id;
+          return `progress:${c}:${id}`;
+        },
+        isLessonComplete(keyOrLesson) {
+          const key = keyOrLesson.startsWith ? keyOrLesson : this.lessonKey(keyOrLesson);
+          return localStorage.getItem(key) === 'completed';
+        },
+        markLessonComplete(keyOrLesson) {
+          const key = keyOrLesson.startsWith ? keyOrLesson : this.lessonKey(keyOrLesson);
+          localStorage.setItem(key, 'completed');
+        },
+
+        // ----- Compute current lesson object -----
+        get currentLessonObj() {
+          if (!this.currentCourse || !this.currentLesson) return null;
+          return (this.courses[this.currentCourse] || []).find(l => l.id === this.currentLesson) || null;
+        },
+
+        // ----- Chart init -----
+        initChartOnce: false,
+        initChart() {
+          if (this.initChartOnce) return;
+          const ctx = document.getElementById("performanceChart");
+          if (!ctx) return;
+          this.initChartOnce = true;
+          new Chart(ctx.getContext("2d"), {
+            type: "line",
+            data: {
+              labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
+              datasets: [{
+                label: "Grades (%)",
+                data: [70, 75, 80, 78, 85, 90],
+                borderColor: "rgb(34,197,94)",
+                backgroundColor: "rgba(34,197,94,0.2)",
+                fill: true,
+                tension: 0.4
+              }]
+            },
+            options: {
+              responsive: true,
+              plugins: { legend: { display: true } },
+              scales: { y: { beginAtZero: true, max: 100 } }
+            }
+          });
+        },
+      };
+    }
+
+    // ----- Per-lesson reactive state -----
+    function lessonState(courseName, lesson) {
+      return {
+        currentLessonObj: lesson,
+        videoId: `video_${courseName}_${lesson.id}`.replace(/\s+/g,'_'),
+        duration: 0,
+        watched: 0,
+        requiredWatch: 180, // will be min(180, duration*0.95) after metadata load
+        quizUnlocked: false,
+
+        // quiz
+        answers: [],
+        attempted: false,
+        score: 0,
+        passed: false,
+
+        // computed
+        get canGoNext() {
+          return this.quizUnlocked && this.passed;
+        },
+
+        init() {
+          // preload answers array
+          this.answers = this.currentLessonObj.quiz.questions.map(()=>null);
+
+          // if already completed, keep everything open
+          const key = `progress:${courseName}:${this.currentLessonObj.id}`;
+          if (localStorage.getItem(key) === 'completed') {
+            this.quizUnlocked = true;
+            this.passed = true;
+            this.attempted = true;
+            this.score = 100;
+          }
+
+          // ensure chart exists on initial load
+          const root = Alpine.store?.root || null;
+        },
+
+        onLoadedMetadata(e) {
+          this.duration = e.target.duration || 0;
+          // Require either 180 seconds or 95% of duration, whichever is smaller
+          const ninetyFive = this.duration * 0.95;
+          this.requiredWatch = Math.min(180, ninetyFive);
+        },
+
+        onTimeUpdate(e) {
+          this.watched = Math.max(this.watched, e.target.currentTime || 0);
+          if (!this.quizUnlocked && this.watched >= this.requiredWatch) {
+            this.quizUnlocked = true;
+          }
+        },
+
+        seek(seconds) {
+          const v = document.getElementById(this.videoId);
+          if (v) { v.currentTime = seconds; v.play(); }
+        },
+
+        formatTimestamp(sec) {
+          const m = Math.floor(sec / 60).toString().padStart(2,'0');
+          const s = Math.floor(sec % 60).toString().padStart(2,'0');
+          return `${m}:${s}`;
+        },
+
+        submitQuiz() {
+          this.attempted = true;
+          const q = this.currentLessonObj.quiz;
+          let correct = 0;
+          q.questions.forEach((item, i) => {
+            if (Number(this.answers[i]) === Number(item.correctIndex)) correct++;
+          });
+          this.score = Math.round((correct / q.questions.length) * 100);
+          this.passed = this.score >= (q.passMark || 70);
+
+          if (this.passed) {
+            localStorage.setItem(`progress:${courseName}:${this.currentLessonObj.id}`, 'completed');
+          }
+        },
+
+        goNext() {
+          // Move to next *incomplete* lesson if any; otherwise next sequential; if none, back to course content
+          const all = window.__app.courses[courseName];
+          const idx = all.findIndex(l => l.id === this.currentLessonObj.id);
+
+          // find next incomplete after current
+          let target = null;
+          for (let i = idx + 1; i < all.length; i++) {
+            const key = `progress:${courseName}:${all[i].id}`;
+            if (localStorage.getItem(key) !== 'completed') { target = all[i].id; break; }
+          }
+          // if all next ones complete, try sequential next
+          if (!target && idx + 1 < all.length) target = all[idx + 1].id;
+
+          if (target) {
+            window.__app.currentLesson = target;
+          } else {
+            // no next lesson → back to list
+            window.__app.showSection = 'courseContent';
+          }
+        },
+      };
+    }
+
+    // expose root app to lessonState helpers
+    document.addEventListener('alpine:init', () => {
+      window.__app = Alpine.store('root', {});
+    });
+  </script>
+
+  <!-- Kick off chart once DOM is ready -->
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const el = document.getElementById("performanceChart");
+      if (!el) return;
+      const ctx = el.getContext("2d");
+      new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: ["Jan","Feb","Mar","Apr","May","Jun"],
+          datasets: [{
+            label: "Grades (%)",
+            data: [70,75,80,78,85,90],
+            borderColor: "rgb(34,197,94)",
+            backgroundColor: "rgba(34,197,94,0.2)",
+            fill: true,
+            tension: 0.4
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: true } },
+          scales: { y: { beginAtZero: true, max: 100 } }
+        }
+      });
+    });
+  </script>
+</body>
+</html>
